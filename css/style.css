@@ -452,3 +452,28 @@ details[open] > summary::before{content:"▾"}
   .menu-card{min-height:92px;padding:8px 16px}
   .card h2{margin-bottom:6px}
 }
+
+/* ===================== 可加減的空格按鈕 ===================== */
+.grow-list{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;vertical-align:middle}
+.grow-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0 4px}
+.grow-btn{min-height:48px;min-width:120px;padding:8px 16px;border-radius:14px;border:3px dashed #6b74b8;background:#f4f5ff;color:#2d3358;font-size:20px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.grow-btn:active{transform:scale(.97)}
+.grow-del{border-color:#c98b8b;background:#fff5f5}
+.grow-btn[disabled]{opacity:.35;cursor:default}
+.t-unit{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top}
+.tchart-wrap.two-t{flex-direction:column;align-items:center}
+.grow-list{display:block;margin:4px 0}
+.grow-slots{display:flex;justify-content:flex-start}
+.grow-list .grow-tools{justify-content:flex-start;margin:6px 0 2px}
+.grow-tail{font-size:28px;font-weight:800;align-self:center}
+
+/* 橫向 iPad（高度較矮）且數字鍵盤打開：壓縮三欄對照的間距，讓整組 15、13、1 能放在頂欄與鍵盤之間 */
+@media (orientation:landscape) and (max-height:860px){
+  body.keypad-open .contrast.three .line{margin:3px 0;line-height:1.45}
+  body.keypad-open .contrast.three .grow-tools{margin:3px 0 1px}
+  body.keypad-open .contrast.three .grow-btn{min-height:44px;padding:4px 14px}
+  body.keypad-open .contrast.three .choices{margin-top:4px !important;gap:8px}
+  body.keypad-open .contrast.three .side{padding-top:8px;padding-bottom:8px}
+}
+.grow-slots .seq{display:inline-flex}
+.grow-slots{align-items:center}

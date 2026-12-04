@@ -62,7 +62,7 @@
     },
     stmts: [
       { text: "一個正整數的因數個數是有限的。", ans: true, why: "因數個數有限，倍數才可以一直寫下去。" },
-      { text: "2 雖是偶數，但是質數。", ans: true, why: "2 大於 1，它的正因數只有 1 和 2，所以 2 是質數。" },
+      { text: "2 雖是偶數，但是質數。", ans: true, why: "2 大於 1，它的因數只有 1 和 2，所以 2 是質數。" },
       { text: "1 不是最小的質數。", ans: true, why: "1 既不是質數也不是合成數，所以不能說 1 是最小的質數。" },
       { text: "「把兩種物品分成盡量多的相同份數，而且兩種物品都剛好分完」，應求最大公因數（H.C.F.），不是最小公倍數（L.C.M.）。", ans: true, why: "「盡量多的相同份數」就是把兩數的公因數中最大的一個找出來，所以應求 H.C.F.。" }
     ]
@@ -89,8 +89,43 @@
     fb: {},         /* stepKey -> {type, html} */
     exReveal: 3,    /* 例題 32 已完成示範（可按「重新逐對顯示」） */
     demoReveal: { list: true, sd: true },
-    active: null
+    active: null,
+    nSlots: {}  /* 可加減的空格組：key -> 目前顯示的格數 */
   };
+
+  /* ===================== 可加減的空格（＋ 加一格／－ 刪一格） ===================== */
+  var LIST_INIT = 2;   /* 列出所有因數／公因數：開始顯示 2 格 */
+  var TROW_INIT = 1;   /* T 型圖：開始顯示 1 對，可用「＋ 加一對」增加、－ 刪一對減少 */
+  var GROW_MAX = 10;
+  function nSlots(key, init) {
+    if (state.nSlots[key] == null) state.nSlots[key] = init;
+    return state.nSlots[key];
+  }
+  function growControls(key, kind) {
+    var unit = kind === "pair" ? "一對" : "一格";
+    var n = scanCount(key, kind);
+    var h = '<span class="grow-tools">';
+    h += '<button type="button" class="grow-btn grow-add" data-act="grow-add" data-grow="' + key + '" data-kind="' + kind + '">＋ 加' + unit + "</button>";
+    h += '<button type="button" class="grow-btn grow-del" data-act="grow-del" data-grow="' + key + '" data-kind="' + kind + '"' + (n <= 1 ? " disabled" : "") + ">－ 刪" + unit + "</button>";
+    h += "</span>";
+    return h;
+  }
+  /* 一列可加減的空格（以「、」分隔） */
+  function growList(key, label, tail) {
+    var n = scanCount(key, "slot");
+    var items = [];
+    for (var i = 0; i < n; i++) items.push(slot(key + i, label + "第 " + (i + 1) + " 個", { sm: true }));
+    return '<span class="grow-list"><span class="grow-slots">' + seqHTML(items, false) + (tail ? '<span class="grow-tail">' + tail + "</span>" : "") + "</span>" + growControls(key, "slot") + "</span>";
+  }
+  /* 檢查時掃描的格數：顯示的格數，或已有內容的最後一格（取較大者），避免漏看隱藏但仍有內容的格 */
+  function scanCount(key, kind) {
+    var n = nSlots(key, kind === "pair" ? TROW_INIT : LIST_INIT);
+    for (var i = n; i < GROW_MAX + 4; i++) {
+      var has = kind === "pair" ? (slotVal(key + "-L" + i) !== "" || slotVal(key + "-R" + i) !== "") : slotVal(key + i) !== "";
+      if (has) n = i + 1;
+    }
+    return n;
+  }
 
   function stepKey(p, i) { return p + "-" + i; }
   function isDone(p, i) { return !!state.done[stepKey(p, i)]; }
@@ -128,14 +163,14 @@
 
   /* 一列數字，以「、」分隔，最後「……」 */
   function seqHTML(items, dots) {
-    var h = '<div class="seq">';
+    var h = '<span class="seq">';
     items.forEach(function (it, i) {
       var tail = "";
       if (i < items.length - 1) tail = '<span class="sep">、</span>';
       h += '<span class="seq-item">' + it + tail + "</span>";
     });
     if (dots) h += '<span class="seq-item dots">……</span>';
-    h += "</div>";
+    h += "</span>";
     return h;
   }
   function seqSlots(prefix, count, label, dots) {
@@ -267,7 +302,7 @@
     var missing = all.filter(function (f) { return res.found.indexOf(f) === -1; });
     if (missing.length) {
       res.ok = false;
-      res.msgs.push("漏了因數：" + joinNums(missing) + "。");
+      res.msgs.push("還漏了因數：" + joinNums(missing) + "。");
     }
     if (empties === rowCount) {
       res.ok = false;
@@ -280,7 +315,7 @@
       var key = Math.min(a, b) + "-" + Math.max(a, b);
       if (seen[key] && a * b === n) {
         res.ok = false;
-        res.msgs.push("有重複的配對：" + a + " 和 " + b + "。");
+        res.msgs.push(Math.min(a, b) + " 和 " + Math.max(a, b) + " 這一對寫了兩次：同一對只寫一次。");
       }
       seen[key] = true;
     }
@@ -355,20 +390,34 @@
   }
 
   /* ===================== 檢查：一組數（次序不限） ===================== */
+  /* 檢查一組可加減的空格：忽略空格，只看填了的數是否齊全、正確、沒有重複 */
   function checkSet(prefix, count, expected, name) {
     var res = { ok: true, msgs: [], vals: [] };
     var extra = [];
+    var ids = [];
     for (var i = 0; i < count; i++) {
       var v = slotNum(prefix + i);
       if (v === null) continue;
       res.vals.push(v);
+      ids.push(prefix + i);
       if (expected.indexOf(v) === -1) { extra.push(v); state.marks[prefix + i] = "bad"; }
       else state.marks[prefix + i] = "ok";
     }
+    var freq = {};
+    res.vals.forEach(function (v) { freq[v] = (freq[v] || 0) + 1; });
+    var dups = Object.keys(freq).filter(function (k) { return freq[k] > 1; }).map(Number).sort(function (a, b) { return a - b; });
+    dups.forEach(function (d) {
+      ids.forEach(function (id) { if (slotNum(id) === d) state.marks[id] = "bad"; });
+    });
     var missing = expected.filter(function (e) { return res.vals.indexOf(e) === -1; });
-    if (extra.length) { res.ok = false; res.msgs.push(joinNums(uniqSorted(extra)) + " 不是" + name + "。"); }
-    if (missing.length) { res.ok = false; res.msgs.push(name + "漏了 " + joinNums(missing) + "。"); }
-    if (res.vals.length > uniqSorted(res.vals).length) { res.ok = false; res.msgs.push(name + "有重複寫的數。"); }
+    var noun = name.replace(/^[0-9]+ 的/, "");
+    if (res.vals.length === 0) { res.ok = false; res.msgs.push("請列出" + name + "。"); return res; }
+    if (dups.length) {
+      res.ok = false;
+      res.msgs.push(dups.map(function (d) { return d + " 寫了" + (freq[d] === 2 ? "兩" : freq[d]) + "次"; }).join("，") + "：同一個數只寫一次。");
+    }
+    if (extra.length) { res.ok = false; res.msgs.push(joinNums(uniqSorted(extra)) + " 不是" + noun + "。"); }
+    if (missing.length) { res.ok = false; res.msgs.push("還漏了" + noun + "：" + joinNums(missing) + "。"); }
     return res;
   }
 
@@ -503,7 +552,7 @@
     h += '<p class="lead">點選空格，用下面的數字鍵盤填寫。左邊 T 型圖每一列左右兩個數要配成一對（相乘等於 35）。</p>';
     h += '<div class="contrast">';
     h += '<div class="side side-factor"><h3 class="side-title">35 的因數（T 型圖）</h3>';
-    h += '<div class="tchart-wrap">' + tchartEditable(35, "q1t", 2) + "</div>";
+    h += '<div class="tchart-wrap t-unit">' + tchartEditable(35, "q1t", scanCount("q1t", "pair")) + growControls("q1t", "pair") + "</div>";
     h += "</div>";
     h += '<div class="side side-multiple"><h3 class="side-title">35 的最初五個倍數</h3>';
     h += seqSlots("q1m", 5, "35 的倍數", true);
@@ -520,7 +569,7 @@
   function checkP1Q1() {
     var key = "p1-1";
     clearMarks("q1");
-    var t = checkT(35, "q1t", 2);
+    var t = checkT(35, "q1t", scanCount("q1t", "pair"));
     var m = checkSeq(35, "q1m", 5);
     var msgs = t.msgs.concat(m.msgs);
     if (t.ok && m.ok) {
@@ -635,14 +684,15 @@
       h += hidden ? tchartFixed(P.a, factorPairs(P.a), 0) : tchartFixed(P.a, factorPairs(P.a));
       h += hidden ? tchartFixed(P.b, factorPairs(P.b), 0) : tchartFixed(P.b, factorPairs(P.b));
     } else {
-      h += tchartEditable(P.a, pre + "tA", factorPairs(P.a).length);
-      h += tchartEditable(P.b, pre + "tB", factorPairs(P.b).length);
+      h += '<div class="t-unit">' + tchartEditable(P.a, pre + "tA", scanCount(pre + "tA", "pair")) + growControls(pre + "tA", "pair") + "</div>";
+      h += '<div class="t-unit">' + tchartEditable(P.b, pre + "tB", scanCount(pre + "tB", "pair")) + growControls(pre + "tB", "pair") + "</div>";
     }
     h += "</div>";
     h += '<p class="line">' + P.a + " 和 " + P.b + " 的所有公因數是 ";
     if (ro) h += hidden ? "？" : "<strong class=\"lbl-factor\">" + joinNums(commonFactors(P.a, P.b)) + "</strong>";
-    else h += '<span class="nowrap">' + slot(pre + "cf0", "公因數", { sm: true }) + '<span class="sep">、</span>' + slot(pre + "cf1", "公因數", { sm: true }) + '<span class="sep">、</span>' + slot(pre + "cf2", "公因數（可留空）", { sm: true }) + "</span>";
-    h += "。</p>";
+    else h += growList(pre + "cf", "公因數", "。");
+    if (ro) h += "。";
+    h += "</p>";
     h += '<p class="line line-big">' + P.a + " 和 " + P.b + " 的最大公因數（H.C.F.）是 ";
     if (ro) h += hidden ? "？" : '<strong class="lbl-hcf">' + P.hcf + "</strong>";
     else h += slot(pre + "hcf", "最大公因數", { sm: true });
@@ -659,7 +709,7 @@
     else h += seqSlots(pre + "mB", MULT_COUNT, P.b + " 的倍數", true);
     h += '<p class="line">在上面兩列中，找出 ' + P.a + " 和 " + P.b + " 的公倍數（最少寫出最小的一個）：</p>";
     if (ro) h += hidden ? seqSlotsBlank(2) : seqFixed(commonMultiplesShown(P.a, P.b, MULT_COUNT), true);
-    else h += seqSlots(pre + "cm", 3, "公倍數", true);
+    else h += growList(pre + "cm", "公倍數");
     h += '<p class="line line-big">' + P.a + " 和 " + P.b + " 的最小公倍數（L.C.M.）是 ";
     if (ro) h += hidden ? "？" : '<strong class="lbl-lcm">' + P.lcm + "</strong>";
     else h += slot(pre + "lcm", "最小公倍數", { sm: true });
@@ -678,14 +728,14 @@
   function checkListing(P, pre) {
     clearMarks(pre);
     var msgs = [];
-    var tA = checkT(P.a, pre + "tA", factorPairs(P.a).length);
-    var tB = checkT(P.b, pre + "tB", factorPairs(P.b).length);
+    var tA = checkT(P.a, pre + "tA", scanCount(pre + "tA", "pair"));
+    var tB = checkT(P.b, pre + "tB", scanCount(pre + "tB", "pair"));
     msgs = msgs.concat(tA.msgs, tB.msgs);
     var cf = commonFactors(P.a, P.b);
-    var c = checkSet(pre + "cf", 3, cf, "公因數");
+    var c = checkSet(pre + "cf", scanCount(pre + "cf", "slot"), cf, P.a + " 和 " + P.b + " 的公因數");
     if (!c.ok) {
       var wroteNone = false;
-      for (var i = 0; i < 3; i++) if (slotNum(pre + "cf" + i) === 0) wroteNone = true;
+      for (var i = 0; i < scanCount(pre + "cf", "slot"); i++) if (slotNum(pre + "cf" + i) === 0) wroteNone = true;
       c.msgs = c.msgs.map(function (m) { return m.replace("公因數漏了", "公因數漏了 "); });
       msgs = msgs.concat(c.msgs);
       if (cf.indexOf(1) !== -1 && c.vals.indexOf(1) === -1) {
@@ -708,7 +758,7 @@
     msgs = msgs.concat(mA.msgs, mB.msgs);
     var cmVals = [];
     var cmExtra = [];
-    for (var ci = 0; ci < 3; ci++) {
+    for (var ci = 0; ci < scanCount(pre + "cm", "slot"); ci++) {
       var cv = slotNum(pre + "cm" + ci);
       if (cv === null) continue;
       cmVals.push(cv);
@@ -718,6 +768,11 @@
     if (cmVals.length === 0) msgs.push("請在兩列倍數中找出 " + P.a + " 和 " + P.b + " 的公倍數。");
     else if (cmExtra.length) msgs.push(joinNums(uniqSorted(cmExtra)) + " 不是 " + P.a + " 和 " + P.b + " 的公倍數。");
     if (cmVals.length && cmVals.indexOf(P.lcm) === -1 && !cmExtra.length) msgs.push("已寫的是 " + P.a + " 和 " + P.b + " 的公倍數，但還未寫出最小的一個公倍數，請再比較兩列倍數。");
+    var cmFreq = {};
+    cmVals.forEach(function (v) { cmFreq[v] = (cmFreq[v] || 0) + 1; });
+    Object.keys(cmFreq).forEach(function (k) {
+      if (cmFreq[k] > 1) msgs.push(k + " 寫了" + (cmFreq[k] === 2 ? "兩" : cmFreq[k]) + "次：同一個數只寫一次。");
+    });
     var lcmV = slotNum(pre + "lcm");
     if (lcmV === null) { state.marks[pre + "lcm"] = "bad"; msgs.push("請填寫最小公倍數（L.C.M.）。"); }
     else if (lcmV === P.lcm) state.marks[pre + "lcm"] = "ok";
@@ -914,11 +969,11 @@
     if (cm === "ok") cls += " is-ok";
     if (cm === "bad") cls += " is-bad";
     var h = '<div class="' + cls + '">';
-    h += '<div class="jfactors"><div class="jf-label">用列舉法（T 型圖）<br>列出 ' + n + " 的所有正因數</div>";
-    h += '<div class="tchart-wrap">' + tchartEditable(n, pre, Q2_ROWS[n]) + "</div>";
+    h += '<div class="jfactors"><div class="jf-label">用列舉法（T 型圖）<br>列出 ' + n + " 的所有因數</div>";
+    h += '<div class="tchart-wrap t-unit">' + tchartEditable(n, pre, scanCount(pre, "pair")) + growControls(pre, "pair") + "</div>";
     h += "</div>";
     h += '<div class="jright">';
-    h += '<div class="jcount">共有 ' + slot("q2c" + n, n + " 的正因數個數", { sm: true }) + " 個正因數</div>";
+    h += '<div class="jcount">共有 ' + slot("q2c" + n, n + " 的因數個數", { sm: true }) + " 個因數</div>";
     h += '<div class="jjudge"><div class="jf-label">判斷</div><div class="choices">';
     h += choiceBtn("q2j" + n, "prime", "質數", "ch-prime");
     h += choiceBtn("q2j" + n, "comp", "合成數", "ch-comp");
@@ -932,8 +987,8 @@
 
   function p2DefinitionRef() {
     return '<div class="ref-box"><h3>定義參考（重溫）</h3><ul>' +
-      "<li>大於 1 且正因數只有 1 和它本身的是<strong>質數</strong>。</li>" +
-      "<li>大於 1 且還有其他正因數的是<strong>合成數</strong>。</li>" +
+      "<li>大於 1 且因數只有 1 和它本身的是<strong>質數</strong>。</li>" +
+      "<li>大於 1 且還有其他因數的是<strong>合成數</strong>。</li>" +
       "<li><strong>1</strong> 既不是質數也不是合成數。</li>" +
       "</ul></div>";
   }
@@ -947,7 +1002,7 @@
     var h = '<div class="step-card">';
     h += '<h2 class="step-title"><span class="badge badge-q">第 2 題</span>判斷下列各數是質數還是合成數</h2>';
     h += p2DefinitionRef();
-    h += '<p class="lead">先用列舉法（T 型圖）列出每個數的所有正因數，數一數有多少個，再判斷。</p>';
+    h += '<p class="lead">先用列舉法（T 型圖）列出每個數的所有因數，數一數有多少個，再判斷。</p>';
     h += '<div class="judge-list">';
     DATA.q2.forEach(function (it) { h += q2Row(it); });
     h += "</div>";
@@ -955,14 +1010,14 @@
     h += '<button type="button" class="btn btn-ghost" data-act="clear" data-prefix="q2">清除重填</button></div>';
     h += fbHTML("p2-0");
     if (isDone("p2", 0)) {
-      h += '<div class="callout callout-key"><strong>對照：質數 vs 合成數（按正因數的個數）</strong>';
-      h += '<table class="cmp-table"><tr><th>數目</th><th>所有正因數</th><th>正因數個數</th><th>判斷</th></tr>';
+      h += '<div class="callout callout-key"><strong>對照：質數 vs 合成數（按因數的個數）</strong>';
+      h += '<table class="cmp-table"><tr><th>數目</th><th>所有因數</th><th>因數個數</th><th>判斷</th></tr>';
       DATA.q2.forEach(function (it) {
         var f = factorsOf(it.n);
         h += "<tr><td><strong>" + it.n + "</strong></td><td>" + f.join("、") + "</td><td>" + f.length + "</td><td>" + CATS[it.cat] + "</td></tr>";
       });
       h += "</table>";
-      h += '<ul class="points"><li>正因數<strong>只有 2 個</strong>（1 和它本身）的數是質數。</li><li>正因數<strong>多於 2 個</strong>的數是合成數。</li><li><strong>1 只有 1 個</strong>正因數，所以 1 既不是質數也不是合成數。</li></ul>';
+      h += '<ul class="points"><li>因數<strong>只有 2 個</strong>（1 和它本身）的數是質數。</li><li>因數<strong>多於 2 個</strong>的數是合成數。</li><li><strong>1 只有 1 個</strong>因數，所以 1 既不是質數也不是合成數。</li></ul>';
       h += "</div>";
     }
     h += "</div>";
@@ -978,11 +1033,11 @@
       var pre = "q2t" + n;
       var f = factorsOf(n);
       var msgs = [];
-      var s = checkT(n, pre, Q2_ROWS[n]);
+      var s = checkT(n, pre, scanCount(pre, "pair"));
       msgs = msgs.concat(s.msgs);
       var c = slotNum("q2c" + n);
-      if (c === null) { state.marks["q2c" + n] = "bad"; msgs.push("請數一數 " + n + " 有多少個正因數。"); }
-      else if (c !== f.length) { state.marks["q2c" + n] = "bad"; msgs.push(n + " 的正因數個數不對。"); }
+      if (c === null) { state.marks["q2c" + n] = "bad"; msgs.push("請數一數 " + n + " 有多少個因數。"); }
+      else if (c !== f.length) { state.marks["q2c" + n] = "bad"; msgs.push(n + " 的因數個數不對。"); }
       else state.marks["q2c" + n] = "ok";
       var g = "q2j" + n;
       delete state.choiceMark[g];
@@ -990,16 +1045,16 @@
       else if (state.choice[g] === it.cat) state.choiceMark[g] = "ok";
       else {
         state.choiceMark[g] = "bad";
-        if (n === 1) msgs.push("1 只有 1 個正因數，1 既不是質數也不是合成數。");
-        else if (n === 2) msgs.push("2 的正因數只有 1 和 2，共 2 個，所以 2 是質數。");
-        else if (it.cat === "prime") msgs.push(n + " 的正因數只有 1 和 " + n + "，共 2 個，所以是質數。");
-        else msgs.push(n + " 除了 1 和 " + n + "，還有其他正因數，所以是合成數。");
+        if (n === 1) msgs.push("1 只有 1 個因數，1 既不是質數也不是合成數。");
+        else if (n === 2) msgs.push("2 的因數只有 1 和 2，共 2 個，所以 2 是質數。");
+        else if (it.cat === "prime") msgs.push(n + " 的因數只有 1 和 " + n + "，共 2 個，所以是質數。");
+        else msgs.push(n + " 除了 1 和 " + n + "，還有其他因數，所以是合成數。");
       }
       if (msgs.length) {
         allOk = false; wrongCount++;
         state.fb["q2row" + n] = { type: "bad", html: msgs.join(" ") };
       } else {
-        state.fb["q2row" + n] = { type: "ok", html: "✓ " + n + " 的所有正因數是 " + joinNums(f) + "，共 " + f.length + " 個：" + CATS[it.cat] + "。" };
+        state.fb["q2row" + n] = { type: "ok", html: "✓ " + n + " 的所有因數是 " + joinNums(f) + "，共 " + f.length + " 個：" + CATS[it.cat] + "。" };
       }
     });
     if (allOk) {
@@ -1031,19 +1086,19 @@
     h += '<div class="contrast three">';
     /* 15 */
     h += '<div class="side side-comp"><h3 class="side-title">15</h3>';
-    h += '<p class="line">15 的所有正因數：' + seqSlots("q3f15-", 4, "15 的正因數", false) + "</p>";
+    h += '<p class="line">15 的所有因數：' + growList("q3f15-", "15 的因數") + "</p>";
     h += '<div class="choices">' + choiceBtn("q3j15", "prime", "質數", "ch-prime") + choiceBtn("q3j15", "comp", "合成數", "ch-comp") + choiceBtn("q3j15", "neither", "兩者都不是", "ch-neither") + "</div>";
     h += "</div>";
     /* 13 */
     h += '<div class="side side-prime"><h3 class="side-title">13</h3>';
-    h += '<p class="line">13 的所有正因數：' + seqSlots("q3f13-", 3, "13 的正因數", false) + "</p>";
+    h += '<p class="line">13 的所有因數：' + growList("q3f13-", "13 的因數") + "</p>";
     h += '<p class="line">比 13 小的質數：2、3、5、7、11。13 可以被它們整除嗎？</p>';
     h += '<div class="choices">' + choiceBtn("q3d13", "yes", "可以被其中一個整除") + choiceBtn("q3d13", "no", "都不能整除") + "</div>";
     h += '<div class="choices" style="margin-top:8px">' + choiceBtn("q3j13", "prime", "質數", "ch-prime") + choiceBtn("q3j13", "comp", "合成數", "ch-comp") + choiceBtn("q3j13", "neither", "兩者都不是", "ch-neither") + "</div>";
     h += "</div>";
     /* 1 */
     h += '<div class="side side-neutral"><h3 class="side-title">1</h3>';
-    h += '<p class="line">1 的所有正因數：' + seqSlots("q3f1-", 3, "1 的正因數", false) + "</p>";
+    h += '<p class="line">1 的所有因數：' + growList("q3f1-", "1 的因數") + "</p>";
     h += '<p class="line">1 可以寫成兩個或以上的質數相乘嗎？</p>';
     h += '<div class="choices">' + choiceBtn("q3d1", "yes", "可以") + choiceBtn("q3d1", "no", "不可以") + "</div>";
     h += '<div class="choices" style="margin-top:8px">' + choiceBtn("q3j1", "prime", "質數", "ch-prime") + choiceBtn("q3j1", "comp", "合成數", "ch-comp") + choiceBtn("q3j1", "neither", "兩者都不是", "ch-neither") + "</div>";
@@ -1094,10 +1149,9 @@
       msgs.push("要把 15 寫成<strong>質數</strong>相乘。" + (!isPrime(p0) ? p0 : p1) + " 不是質數。");
     } else { state.marks["q3p0"] = "ok"; state.marks["q3p1"] = "ok"; }
 
-    /* 三個數的正因數 */
+    /* 三個數的因數 */
     [["q3f15-", 15], ["q3f13-", 13], ["q3f1-", 1]].forEach(function (x) {
-      var cnt = x[0] === "q3f15-" ? 4 : 3;
-      var s = checkSet(x[0], cnt, factorsOf(x[1]), x[1] + " 的正因數");
+      var s = checkSet(x[0], scanCount(x[0], "slot"), factorsOf(x[1]), x[1] + " 的因數");
       msgs = msgs.concat(s.msgs);
     });
 
@@ -1107,10 +1161,10 @@
       if (state.choice[g] === ans) state.choiceMark[g] = "ok";
       else { state.choiceMark[g] = "bad"; msgs.push(wrongMsg); }
     }
-    judge("q3j15", "comp", "15 = 3 × 5，15 還有正因數 3 和 5，所以 15 是合成數。", "請判斷 15。");
+    judge("q3j15", "comp", "15 = 3 × 5，15 還有因數 3 和 5，所以 15 是合成數。", "請判斷 15。");
     judge("q3d13", "no", "試一試：13 ÷ 2、13 ÷ 3、13 ÷ 5、13 ÷ 7、13 ÷ 11 都不能整除。", "請回答 13 可以被比它小的質數整除嗎？");
-    judge("q3j13", "prime", "13 的正因數只有 1 和 13，所以 13 是質數。", "請判斷 13。");
-    judge("q3d1", "no", "1 只有 1 個正因數，不能寫成兩個或以上的質數相乘。", "請回答 1 可以寫成質數相乘嗎？");
+    judge("q3j13", "prime", "13 的因數只有 1 和 13，所以 13 是質數。", "請判斷 13。");
+    judge("q3d1", "no", "1 只有 1 個因數，不能寫成兩個或以上的質數相乘。", "請回答 1 可以寫成質數相乘嗎？");
     judge("q3j1", "neither", "1 既不是質數也不是合成數。", "請判斷 1。");
 
     if (msgs.length === 0) {
@@ -1331,6 +1385,7 @@
     var show = state.view !== "home" && hasSlots() && state.active !== null;
     kp.hidden = !show;
     document.documentElement.style.setProperty("--keypad-h", show ? (kp.offsetHeight + "px") : "0px");
+    document.body.classList.toggle("keypad-open", show);
     if (show) {
       var el = document.querySelector('button.slot[data-slot="' + state.active + '"]');
       var label = el ? el.getAttribute("aria-label") : "";
@@ -1345,6 +1400,47 @@
       if (el) el.classList.add("is-active");
     }
     updateKeypad();
+    if (id) ensureVisibleAboveKeypad();
+  }
+  /* 數字鍵盤打開時，把正在填寫的空格及其下方的按鈕捲到鍵盤上方 */
+  function ensureVisibleAboveKeypad() {
+    var el = document.querySelector('button.slot[data-slot="' + state.active + '"]');
+    var kp = $("keypad");
+    if (!el || !kp || kp.hidden) return;
+    var kpTop = kp.getBoundingClientRect().top;
+    var tb0 = document.querySelector(".topbar");
+    var topL0 = (tb0 ? tb0.getBoundingClientRect().bottom : 0) + 10;
+    var blk = el.closest(".contrast");
+    if (blk) {
+      var br = blk.getBoundingClientRect();
+      var avail = kpTop - 12 - topL0;
+      /* 整個對照區塊放得下：把它完整放在頂欄與鍵盤之間 */
+      if (br.height <= avail && (br.top < topL0 || br.bottom > kpTop - 12)) {
+        window.scrollBy({ top: br.top - topL0, behavior: "smooth" });
+        return;
+      }
+    }
+    var er = el.getBoundingClientRect();
+    /* 需要露出的範圍：空格本身，加上其下方約 150px（通常是判斷按鈕） */
+    var needBottom = er.bottom + 150;
+    var tb = document.querySelector(".topbar");
+    var topLimit = (tb ? tb.getBoundingClientRect().bottom : 0) + 10;
+    var container = el.closest(".contrast") || el.closest(".side") || el.closest(".t-unit") || el.closest(".grow-list");
+    if (container) {
+      var cr = container.getBoundingClientRect();
+      /* 若整個區塊（例如 15、13、1 三欄）能放在頂欄與鍵盤之間，就連區塊一起露出 */
+      if (cr.bottom - Math.min(cr.top, er.top) < kpTop - 12 - topLimit) needBottom = Math.max(needBottom, cr.bottom);
+    }
+    needBottom += 16;
+    var limit = kpTop - 12;
+    if (needBottom > limit) {
+      var dy = needBottom - limit;
+      /* 不要把正在填寫的空格捲到頂欄之下 */
+      dy = Math.min(dy, Math.max(0, er.top - topLimit));
+      if (dy > 1) window.scrollBy({ top: dy, behavior: "smooth" });
+    } else if (er.top < topLimit) {
+      window.scrollBy({ top: er.top - topLimit - 10, behavior: "smooth" });
+    }
   }
   function refreshSlot(id) {
     var el = document.querySelector('button.slot[data-slot="' + id + '"]');
@@ -1385,6 +1481,7 @@
     clearMarks(prefix);
     if (group) { delete state.choice[group]; delete state.choiceMark[group]; }
     Object.keys(state.fb).forEach(function (k) { if (k.indexOf(prefix) === 0) delete state.fb[k]; });
+    Object.keys(state.nSlots).forEach(function (k) { if (k.indexOf(prefix) === 0) delete state.nSlots[k]; });
   }
 
   /* ===================== 檢查分派 ===================== */
@@ -1509,6 +1606,25 @@
         if (keepA) setActive(keepA);
         var fbk = document.querySelector("#view-" + state.view + " .feedback");
         if (fbk) fbk.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
+      if (a === "grow-add" || a === "grow-del") {
+        var gk = act.getAttribute("data-grow");
+        var kind = act.getAttribute("data-kind");
+        var init = kind === "pair" ? TROW_INIT : LIST_INIT;
+        var cur = scanCount(gk, kind);
+        if (a === "grow-add") {
+          if (cur < GROW_MAX) state.nSlots[gk] = cur + 1;
+        } else if (cur > 1) {
+          state.nSlots[gk] = cur - 1;
+          /* 刪去最後一格／一對的內容 */
+          var last = cur - 1;
+          if (kind === "pair") { delete state.slots[gk + "-L" + last]; delete state.slots[gk + "-R" + last]; }
+          else delete state.slots[gk + last];
+        }
+        var keepG = state.active;
+        render();
+        if (keepG && document.querySelector('button.slot[data-slot="' + keepG + '"]')) setActive(keepG); else setActive(null);
         return;
       }
       if (a === "clear") {
@@ -1655,7 +1771,7 @@
 
   function resetAll() {
     state.slots = {}; state.marks = {}; state.choice = {}; state.choiceMark = {}; state.fb = {};
-    state.done = {}; state.active = null;
+    state.done = {}; state.active = null; state.nSlots = {};
     state.step = { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0 };
   }
 
@@ -1814,6 +1930,86 @@
     assert(rows, "5 和 6 對照：認為「沒有公因數」是錯的 → 通過", isDone("p4", 2), state.fb["p4-2"].html);
     var clar = clarify56After();
     assert(rows, "5 和 6 做完後有澄清：應寫 H.C.F. = 1", clar.indexOf("H.C.F. = 1") !== -1 && clar.indexOf("沒有公因數」是<strong>錯的</strong>") !== -1, "");
+
+    /* ===== 修正：用字統一為「因數」；可加減空格；重複值 ===== */
+    resetAll();
+    var zfHtml = srcWithoutSelftest();
+    var zfTxt = allText();
+    var kpLabel = ($("keypadTarget") || {}).textContent || "";
+    var ZWORD = "\u6b63\u56e0\u6578";
+    var jsSrc = "";
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "js/app.js", false);
+      xhr.send(null);
+      jsSrc = xhr.responseText || "";
+    } catch (e) { jsSrc = ""; }
+    assert(rows, "畫面與 HTML 沒有「" + ZWORD + "」" + (jsSrc ? "（js/app.js 也沒有）" : "（file:// 未能讀取 js/app.js 原始碼）"),
+      zfHtml.indexOf(ZWORD) === -1 && zfTxt.indexOf(ZWORD) === -1 && kpLabel.indexOf(ZWORD) === -1 && jsSrc.indexOf(ZWORD) === -1, "");
+
+    /* 14 和 21 公因數：只填 1、7（後面有空格）→ 正確 */
+    resetAll(); fillListing(DATA.pairs.p3, "p3L");
+    delete state.slots["p3Lcf2"];
+    state.nSlots["p3Lcf"] = 3;
+    runCheck("list:p3:1:p3L");
+    assert(rows, "14 和 21 列舉法：公因數只填 1、7（第三格空白）→ 通過", isDone("p3", 1), state.fb["p3-1"] && state.fb["p3-1"].html);
+
+    /* 第 3 題：13 只填 1、13；1 只填 1 */
+    fillQ3(3, 5, 3, 5);
+    delete state.slots["q3f13-2"];
+    state.nSlots["q3f13-"] = 3;
+    ["q3f1-0", "q3f1-1", "q3f1-2"].forEach(function (id) { delete state.slots[id]; });
+    fill("q3f1-1", 1);
+    state.nSlots["q3f1-"] = 3;
+    runCheck("p2q3");
+    assert(rows, "第 3 題：13 的因數只填 1、13；1 的因數只填 1（有空格）→ 通過", isDone("p2", 1), state.fb["p2-1"] && state.fb["p2-1"].html);
+
+    /* 重複值：15 填 1、3、5、5 */
+    fillQ3(3, 5, 3, 5);
+    state.nSlots["q3f15-"] = 4;
+    fill("q3f15-0", 1); fill("q3f15-1", 3); fill("q3f15-2", 5); fill("q3f15-3", 5);
+    runCheck("p2q3");
+    var dupHtml = (state.fb["p2-1"] && state.fb["p2-1"].html) || "";
+    assert(rows, "第 3 題：15 的因數填 1、3、5、5 → 不通過，指出「5 寫了兩次」及「還漏了因數：15」",
+      !isDone("p2", 1) && dupHtml.indexOf("5 寫了兩次") !== -1 && dupHtml.indexOf("還漏了因數：15") !== -1, dupHtml);
+    /* 公因數重複 */
+    resetAll(); fillListing(DATA.pairs.p3, "p3L");
+    state.nSlots["p3Lcf"] = 3; fill("p3Lcf2", 7);
+    runCheck("list:p3:1:p3L");
+    var dupCf = (state.fb["p3-1"] && state.fb["p3-1"].html) || "";
+    assert(rows, "14 和 21 列舉法：公因數填 1、7、7 → 不通過，指出「7 寫了兩次」", !isDone("p3", 1) && dupCf.indexOf("7 寫了兩次") !== -1, dupCf);
+
+    /* 加格／刪格 */
+    resetAll();
+    function cntSlots(prefix) { return document.querySelectorAll('#view-' + state.view + ' button.slot[data-slot^="' + prefix + '"]').length; }
+    function clickGrow(key, actName) {
+      var b = document.querySelector('button[data-act="' + actName + '"][data-grow="' + key + '"]');
+      if (b) b.click();
+      return !!b;
+    }
+    state.view = "p2"; state.step.p2 = 1; render();
+    ["home", "p1", "p2", "p3", "p4", "p5"].forEach(function (k) { $("view-" + k).hidden = (k !== "p2"); });
+    var g0 = cntSlots("q3f13-");
+    var hadAdd = clickGrow("q3f13-", "grow-add");
+    var g1 = cntSlots("q3f13-");
+    fill("q3f13-2", 13); render();
+    clickGrow("q3f13-", "grow-del");
+    var g2 = cntSlots("q3f13-");
+    var cleared = slotVal("q3f13-2") === "";
+    clickGrow("q3f13-", "grow-del");
+    var g3 = cntSlots("q3f13-");
+    assert(rows, "加格／刪格：13 的因數開始 " + g0 + " 格 → 加一格 " + g1 + " → 刪一格 " + g2 + " → 刪一格 " + g3 + "（最少 1 格）",
+      hadAdd && g0 === 2 && g1 === 3 && g2 === 2 && g3 === 1 && cleared, "");
+    resetAll();
+    state.view = "p3"; state.step.p3 = 1; render();
+    ["home", "p1", "p2", "p3", "p4", "p5"].forEach(function (k) { $("view-" + k).hidden = (k !== "p3"); });
+    var t0 = document.querySelectorAll('#view-p3 button.slot[data-slot^="p3LtA-L"]').length;
+    clickGrow("p3LtA", "grow-add");
+    var t1 = document.querySelectorAll('#view-p3 button.slot[data-slot^="p3LtA-L"]').length;
+    var tB0 = document.querySelectorAll('#view-p3 button.slot[data-slot^="p3LtB-L"]').length;
+    assert(rows, "加對／刪對：14 的 T 型圖開始 " + t0 + " 對 → 加一對 " + t1 + "；21 的 T 型圖不受影響（" + tB0 + " 對）",
+      t0 === TROW_INIT && t1 === TROW_INIT + 1 && tB0 === TROW_INIT, "");
+    resetAll();
 
     /* 挑戰說明 */
     resetAll(); state.choice["p5csame"] = "same"; state.choice["p5why"] = "a";
