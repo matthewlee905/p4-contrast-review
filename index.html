@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="color-scheme" content="light">
+  <title>小四數學對照溫習</title>
+  <script>
+    window.__pageErrors = [];
+    window.addEventListener('error', function (e) {
+      window.__pageErrors.push((e && e.message) ? e.message : String(e));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      window.__pageErrors.push(r && r.message ? r.message : String(r));
+    });
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <noscript>
+    <div class="noscript">請開啟 JavaScript，才能使用這份課件。</div>
+  </noscript>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="home-btn" id="homeBtn" aria-label="回到目錄">☰ 目錄</button>
+      <div class="topbar-title" id="topbarTitle">小四數學對照溫習</div>
+      <div class="part-dots" id="partDots" aria-label="各部分完成情況"></div>
+    </div>
+  </header>
+
+  <main class="app" id="app">
+
+    <!-- ======================= 目錄 ======================= -->
+    <section class="view" id="view-home" data-view="home">
+      <div class="hero">
+        <p class="kicker">小學四年級　數學　重溫</p>
+        <h1>小四數學對照溫習</h1>
+        <p class="hero-sub">把容易混淆的概念放在一起<strong>對照</strong>，看看它們有甚麼相同、有甚麼不同。</p>
+      </div>
+
+      <section class="card goal-card" aria-labelledby="goalTitle">
+        <h2 id="goalTitle"><span class="tag tag-goal">學習目標</span></h2>
+        <p class="goal-text">我能夠用對照的方法，分辨因數和倍數、質數和合成數，以及最大公因數和最小公倍數。</p>
+      </section>
+
+      <section class="card" aria-labelledby="menuTitle">
+        <h2 id="menuTitle">選擇部分</h2>
+        <div class="menu-grid" id="menuGrid">
+          <button type="button" class="menu-card mc-1" data-go="p1">
+            <span class="mc-no">第一部分</span>
+            <span class="mc-pair"><span class="chip c-factor">因數</span><span class="vs">vs</span><span class="chip c-multiple">倍數</span></span>
+            <span class="mc-method">只用列舉法（T 型圖）</span>
+            <span class="mc-state" data-state-for="p1"></span>
+          </button>
+          <button type="button" class="menu-card mc-2" data-go="p2">
+            <span class="mc-no">第二部分</span>
+            <span class="mc-pair"><span class="chip c-prime">質數</span><span class="vs">vs</span><span class="chip c-comp">合成數</span></span>
+            <span class="mc-method">列舉法為主，另有 1 題短除法</span>
+            <span class="mc-state" data-state-for="p2"></span>
+          </button>
+          <button type="button" class="menu-card mc-3" data-go="p3">
+            <span class="mc-no">第三部分（核心）</span>
+            <span class="mc-pair"><span class="chip c-hcf">H.C.F.</span><span class="vs">vs</span><span class="chip c-lcm">L.C.M.</span></span>
+            <span class="mc-method">同一對數：先列舉法，再短除法</span>
+            <span class="mc-state" data-state-for="p3"></span>
+          </button>
+          <button type="button" class="menu-card mc-4" data-go="p4">
+            <span class="mc-no">第四部分（必做）</span>
+            <span class="mc-pair"><span class="chip c-hcf">5 和 6</span><span class="vs">＋</span><span class="chip c-judge">4 句判斷</span></span>
+            <span class="mc-method">兩法都做，再判斷 4 句</span>
+            <span class="mc-state" data-state-for="p4"></span>
+          </button>
+          <button type="button" class="menu-card mc-5" data-go="p5">
+            <span class="mc-no">挑戰（選做）</span>
+            <span class="mc-pair"><span class="chip c-ch">22 和 33</span></span>
+            <span class="mc-method">兩法都做，並說明兩法答案為何相同</span>
+            <span class="mc-state" data-state-for="p5"></span>
+          </button>
+        </div>
+        <p class="menu-hint">點選上面的部分開始。可以隨時按左上角「目錄」回到這裏，也可以返回上一步修改。</p>
+      </section>
+
+
+      <footer class="foot">本課件可離線使用，不需要登入，不會收集學生資料。</footer>
+    </section>
+
+    <!-- ======================= 第一部分 ======================= -->
+    <section class="view" id="view-p1" data-view="p1" hidden>
+      <div class="part-head ph-1">
+        <span class="part-no">第一部分</span>
+        <h1 class="part-title"><span class="chip c-factor">因數</span><span class="vs">vs</span><span class="chip c-multiple">倍數</span></h1>
+        <p class="part-method">方法：<strong>只用列舉法</strong>。左邊用 T 型圖列出全部因數，右邊由小至大順序列出倍數。</p>
+      </div>
+      <nav class="steps-nav" id="p1Steps" aria-label="第一部分步驟"></nav>
+      <div class="step-host" id="p1Host"></div>
+    </section>
+
+    <!-- ======================= 第二部分 ======================= -->
+    <section class="view" id="view-p2" data-view="p2" hidden>
+      <div class="part-head ph-2">
+        <span class="part-no">第二部分</span>
+        <h1 class="part-title"><span class="chip c-prime">質數</span><span class="vs">vs</span><span class="chip c-comp">合成數</span></h1>
+        <p class="part-method">方法：<strong>以列舉法數因數個數為主</strong>；另有 1 題用短除法，把合成數寫成質數相乘。</p>
+      </div>
+      <nav class="steps-nav" id="p2Steps" aria-label="第二部分步驟"></nav>
+      <div class="step-host" id="p2Host"></div>
+    </section>
+
+    <!-- ======================= 第三部分 ======================= -->
+    <section class="view" id="view-p3" data-view="p3" hidden>
+      <div class="part-head ph-3">
+        <span class="part-no">第三部分（核心）</span>
+        <h1 class="part-title"><span class="chip c-hcf">最大公因數 H.C.F.</span><span class="vs">vs</span><span class="chip c-lcm">最小公倍數 L.C.M.</span></h1>
+        <p class="part-method">方法：同一對數 <strong>14 和 21</strong>，先用<strong>列舉法</strong>，再用<strong>短除法</strong>，然後比較兩法的結果。</p>
+      </div>
+      <nav class="steps-nav" id="p3Steps" aria-label="第三部分步驟"></nav>
+
+      <details class="card def-card" id="p3Defs" open>
+        <summary>定義參考（重溫）</summary>
+        <div class="def-grid">
+          <div class="def-box def-hcf">
+            <h3>公因數和最大公因數</h3>
+            <p>某數同時是兩數的因數，便是這兩數的公因數。</p>
+            <p>兩個數的公因數中，最大的一個稱為這兩個數的最大公因數，簡稱 H.C.F.（Highest Common Factor）。</p>
+          </div>
+          <div class="def-box def-lcm">
+            <h3>公倍數和最小公倍數</h3>
+            <p>某數同時是兩數的倍數，便是這兩數的公倍數。</p>
+            <p>兩個數的公倍數中，最小的一個稱為這兩個數的最小公倍數，簡稱 L.C.M.（Lowest Common Multiple）。</p>
+          </div>
+        </div>
+      </details>
+
+      <div class="step-host" id="p3Host"></div>
+    </section>
+
+    <!-- ======================= 第四部分 ======================= -->
+    <section class="view" id="view-p4" data-view="p4" hidden>
+      <div class="part-head ph-4">
+        <span class="part-no">第四部分（必做）</span>
+        <h1 class="part-title"><span class="chip c-hcf">5 和 6</span><span class="vs">＋</span><span class="chip c-judge">4 句判斷</span></h1>
+        <p class="part-method">方法：<strong>5 和 6</strong> 先用<strong>列舉法</strong>，再用<strong>短除法</strong>；然後判斷 4 句句子是對還是錯。</p>
+      </div>
+      <nav class="steps-nav" id="p4Steps" aria-label="第四部分步驟"></nav>
+      <div class="step-host" id="p4Host"></div>
+    </section>
+
+    <!-- ======================= 挑戰 ======================= -->
+    <section class="view" id="view-p5" data-view="p5" hidden>
+      <div class="part-head ph-5">
+        <span class="part-no">挑戰（選做）</span>
+        <h1 class="part-title"><span class="chip c-ch">22 和 33</span></h1>
+        <p class="part-method">方法：先用<strong>列舉法</strong>，再用<strong>短除法</strong>；最後說明兩法答案為何必須相同。可以跳過，不影響完成必做部分。</p>
+      </div>
+      <nav class="steps-nav" id="p5Steps" aria-label="挑戰步驟"></nav>
+      <div class="step-host" id="p5Host"></div>
+    </section>
+
+  </main>
+
+  <div class="keypad" id="keypad" hidden aria-label="數字鍵盤">
+    <div class="keypad-inner">
+      <div class="keypad-target" id="keypadTarget">請先點選一個空格</div>
+      <div class="keypad-keys">
+        <button type="button" class="key" data-key="1">1</button>
+        <button type="button" class="key" data-key="2">2</button>
+        <button type="button" class="key" data-key="3">3</button>
+        <button type="button" class="key" data-key="4">4</button>
+        <button type="button" class="key" data-key="5">5</button>
+        <button type="button" class="key" data-key="6">6</button>
+        <button type="button" class="key" data-key="7">7</button>
+        <button type="button" class="key" data-key="8">8</button>
+        <button type="button" class="key" data-key="9">9</button>
+        <button type="button" class="key" data-key="0">0</button>
+        <button type="button" class="key key-del" data-key="del" aria-label="刪除一位">⌫</button>
+        <button type="button" class="key key-next" data-key="next">下一格 ▶</button>
+        <button type="button" class="key key-close" data-key="close">收起鍵盤</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app tool-global">
+    <details class="card tool-card" id="remToolGlobal">
+      <summary>餘數檢查工具（只檢查餘數是否為 0）</summary>
+      <div class="tool-body" id="remToolBody"></div>
+    </details>
+  </div>
+
+  <pre class="selftest-out" id="selftestOut" hidden></pre>
+
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>
