@@ -534,8 +534,8 @@
     h += "</div>";
     h += '<div class="side side-multiple"><h3 class="side-title">倍數（由小至大）</h3>';
     h += '<p class="line">32 × 1 = 32<br>32 × 2 = 64<br>32 × 3 = 96<br>32 × 4 = 128<br>32 × 5 = 160</p>';
-    h += seqFixed(firstMultiples(32, 5), true);
-    h += '<p class="line">32 的最初五個倍數是 <strong class="lbl-multiple">32、64、96、128、160</strong>，……</p>';
+    h += seqFixed(firstMultiples(32, 5), false);
+    h += '<p class="line">32 的最初五個倍數是 <strong class="lbl-multiple">32、64、96、128、160</strong>。</p>';
     h += "</div>";
     h += '<div class="vs-mid">vs</div>';
     h += "</div>";
@@ -555,7 +555,7 @@
     h += '<div class="tchart-wrap t-unit">' + tchartEditable(35, "q1t", scanCount("q1t", "pair")) + growControls("q1t", "pair") + "</div>";
     h += "</div>";
     h += '<div class="side side-multiple"><h3 class="side-title">35 的最初五個倍數</h3>';
-    h += seqSlots("q1m", 5, "35 的倍數", true);
+    h += seqSlots("q1m", 5, "35 的倍數", false);
     h += "</div>";
     h += '<div class="vs-mid">vs</div>';
     h += "</div>";
@@ -576,7 +576,7 @@
       setDone("p1", 1);
       setFb(key, "ok", "✓ 全部正確！", [
         "35 的所有因數是 1、5、7 和 35，共 4 個。",
-        "35 的最初五個倍數是 35、70、105、140、175，……",
+        "35 的最初五個倍數是 35、70、105、140、175。",
         "下一步，把你列出的因數和倍數放在一起對照。"
       ]);
     } else {
@@ -592,8 +592,8 @@
     h += '<div class="side side-factor"><h3 class="side-title">35 的因數</h3><div class="tchart-wrap">' + tchartFixed(35, factorPairs(35)) + "</div>";
     h += '<p class="line">35 的所有因數是 <strong class="lbl-factor">1、5、7 和 35</strong>。</p></div>';
     h += '<div class="side side-multiple"><h3 class="side-title">35 的倍數</h3>';
-    h += seqFixed(firstMultiples(35, 5), true);
-    h += '<p class="line">35 的最初五個倍數是 <strong class="lbl-multiple">35、70、105、140、175</strong>，……</p></div>';
+    h += seqFixed(firstMultiples(35, 5), false);
+    h += '<p class="line">35 的最初五個倍數是 <strong class="lbl-multiple">35、70、105、140、175</strong>。</p></div>';
     h += '<div class="vs-mid">vs</div>';
     h += "</div>";
 
@@ -702,11 +702,11 @@
     /* 倍數一邊 */
     h += '<div class="side side-multiple"><h3 class="side-title">列舉倍數</h3>';
     h += '<p class="line lbl-multiple"><strong>' + P.a + " 的最初 " + MULT_COUNT + " 個倍數</strong></p>";
-    if (ro) h += hidden ? seqSlotsBlank(MULT_COUNT) : seqFixed(firstMultiples(P.a, MULT_COUNT), true);
-    else h += seqSlots(pre + "mA", MULT_COUNT, P.a + " 的倍數", true);
+    if (ro) h += hidden ? seqSlotsBlank(MULT_COUNT) : seqFixed(firstMultiples(P.a, MULT_COUNT), false);
+    else h += seqSlots(pre + "mA", MULT_COUNT, P.a + " 的倍數", false);
     h += '<p class="line lbl-multiple"><strong>' + P.b + " 的最初 " + MULT_COUNT + " 個倍數</strong></p>";
-    if (ro) h += hidden ? seqSlotsBlank(MULT_COUNT) : seqFixed(firstMultiples(P.b, MULT_COUNT), true);
-    else h += seqSlots(pre + "mB", MULT_COUNT, P.b + " 的倍數", true);
+    if (ro) h += hidden ? seqSlotsBlank(MULT_COUNT) : seqFixed(firstMultiples(P.b, MULT_COUNT), false);
+    else h += seqSlots(pre + "mB", MULT_COUNT, P.b + " 的倍數", false);
     h += '<p class="line">在上面兩列中，找出 ' + P.a + " 和 " + P.b + " 的公倍數（最少寫出最小的一個）：</p>";
     if (ro) h += hidden ? seqSlotsBlank(2) : seqFixed(commonMultiplesShown(P.a, P.b, MULT_COUNT), true);
     else h += growList(pre + "cm", "公倍數");
